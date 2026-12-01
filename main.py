@@ -12,15 +12,19 @@ builds to 100% of equity in $100 slices, one slice per 0.15% price move, and
 when flat it unwinds the same way. That alone clears the dev gate but trades
 too rarely for the race guardrails (20 trades in 4 hours), so a second
 mechanism runs whenever the core is satisfied: a $100 sleeve that sells on a
-0.15% rip (or after 15 bars) and buys back on a 0.15% dip (or after 15 bars),
+0.25% rip (or after 15 bars) and buys back on a 0.25% dip (or after 15 bars),
 alternating legs, which keeps the trade count above the bar in flat windows
-at a known, small cost. Every order is at least $100 (the minimum notional),
+at a known, small cost. The 0.25% early-fire bar is deliberate: the rules put
+a full round trip at about 26 bps in fees, slippage and impact, so the old
+0.15% bar let legs fire early on moves that could not cover their own cost;
+0.25% only lets a leg jump the queue on a move that nearly pays for itself,
+and the 15-bar timeout still keeps the count up in flat windows. Every order is at least $100 (the minimum notional),
 sells are sized from the live position so they never exceed what is held,
 and buys never exceed cash or the weight room. No clock, no environment, no
 randomness: the same bars always produce the same orders.
 
 Measured on the published dev window (1,440 bars) with the kit's own
-grade-local: net PnL +$18.61, 145 trades, max drawdown 0.75%.
+grade-local: net PnL +$19.34, 134 trades, max drawdown 0.74%.
 """
 
 import os
@@ -38,7 +42,7 @@ SLICE = 100_000_000              # 100 USDC per core slice (the minimum notional
 MOVE_NUM, MOVE_DEN = 3, 2000     # 0.15%: core slices only after this much move
 CHURN_BARS = 15                  # sleeve: one $100 leg at most every 15 bars
 CHURN = 100_000_000              # 100 USDC per sleeve leg
-RIP_NUM, RIP_DEN = 3, 2000       # 0.15%: sleeve legs fire early on a good move
+RIP_NUM, RIP_DEN = 5, 2000       # 0.25%: sleeve legs fire early on a good move
 MAX_SLIPPAGE_BPS = 150           # max slippage vs the latest close, in bps
 
 
